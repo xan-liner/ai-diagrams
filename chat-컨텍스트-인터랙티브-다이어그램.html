@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat이 참고하는 것 — 인터랙티브 다이어그램</title>
+<style>
+  :root{
+    --bg:#f6f5f0; --ink:#191917; --muted:#76746b; --line:#e6e4db; --card:#ffffff;
+    --always:#3b66f5; --always-soft:#edf1fe; --always-line:#ccd8fc;
+    --tool:#e0641f; --tool-soft:#fef2e9; --tool-line:#f8d4ba;
+    --win-ink:#7048d8; --win-soft:#f4f0fd; --win-line:#ddd2f6;
+    --r:18px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+    color:var(--ink); line-height:1.6; padding:48px 24px 90px;
+    background:
+      radial-gradient(900px 420px at 12% -5%, rgba(59,102,245,.07), transparent 60%),
+      radial-gradient(900px 420px at 88% -5%, rgba(224,100,31,.07), transparent 60%),
+      var(--bg);
+  }
+  .wrap{max-width:1180px; margin:0 auto;}
+
+  /* ===== header ===== */
+  header{text-align:center; margin-bottom:34px;}
+  .eyebrow{display:inline-block; font-size:.74rem; font-weight:800; letter-spacing:.14em;
+    color:var(--win-ink); background:var(--win-soft); border:1px solid var(--win-line);
+    border-radius:99px; padding:5px 14px; margin-bottom:14px;}
+  h1{font-size:clamp(1.5rem, 3.2vw, 2.05rem); font-weight:800; letter-spacing:-.02em;}
+  h1 .blue{color:var(--always);} h1 .orange{color:var(--tool);}
+  .sub{color:var(--muted); font-size:.95rem; margin-top:10px;}
+  .sub b{color:var(--ink);}
+
+  /* ===== toggle ===== */
+  .toolbar{display:flex; justify-content:center; margin:26px 0 30px;}
+  .toggle{display:flex; align-items:center; gap:12px; background:var(--card);
+    border:1px solid var(--line); border-radius:99px; padding:10px 20px; cursor:pointer;
+    user-select:none; font-size:.9rem; font-weight:700; box-shadow:0 2px 10px rgba(25,25,23,.06);
+    transition:box-shadow .2s;}
+  .toggle:hover{box-shadow:0 4px 16px rgba(25,25,23,.1);}
+  .toggle .track{width:46px; height:26px; border-radius:99px; background:#d8d6cc; position:relative; transition:.25s; flex:none;}
+  .toggle .knob{position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%;
+    background:#fff; transition:.25s cubic-bezier(.4,1.6,.6,1); box-shadow:0 1px 3px rgba(0,0,0,.3);}
+  .toggle.on .track{background:var(--win-ink);}
+  .toggle.on .knob{left:23px;}
+
+  /* ===== stage ===== */
+  .stage{display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:22px; align-items:start;}
+
+  /* context window */
+  .ctx{background:var(--card); border:1px solid var(--line); border-radius:26px;
+    padding:26px 26px 24px; box-shadow:0 10px 36px rgba(25,25,23,.07);}
+  .ctx-head{display:flex; align-items:center; gap:12px; margin-bottom:4px;}
+  .ctx-head .ico{width:42px; height:42px; border-radius:13px; background:var(--win-soft);
+    border:1px solid var(--win-line); display:flex; align-items:center; justify-content:center;
+    font-size:1.25rem; flex:none;}
+  .ctx-head h2{font-size:1.08rem; font-weight:800; letter-spacing:-.01em;}
+  .ctx-head p{font-size:.8rem; color:var(--muted);}
+
+  .zone{border-radius:var(--r); padding:18px 18px 16px; margin-top:18px; position:relative;}
+  .zone.always{background:var(--always-soft); border:1px solid var(--always-line);}
+  .zone.tools{background:var(--tool-soft); border:1px solid var(--tool-line);}
+  .zone-head{display:flex; align-items:baseline; gap:8px; margin-bottom:13px;}
+  .zone-head h3{font-size:.95rem; font-weight:800;}
+  .zone-head span{font-size:.75rem; font-weight:600; color:var(--muted);}
+  .zone.always h3{color:var(--always);}
+  .zone.tools h3{color:var(--tool);}
+
+  .chips{display:flex; flex-wrap:wrap; gap:9px;}
+  .chip{display:flex; align-items:center; gap:8px; background:#fff; border-radius:12px;
+    padding:9px 14px 9px 10px; font-size:.87rem; font-weight:650; cursor:pointer;
+    border:1px solid rgba(0,0,0,.06); box-shadow:0 1px 3px rgba(25,25,23,.07);
+    transition:transform .16s, box-shadow .16s;}
+  .chip .n{display:inline-flex; align-items:center; justify-content:center;
+    width:24px; height:24px; border-radius:8px; color:#fff; font-size:.74rem; font-weight:800; flex:none;}
+  .chip.a .n{background:var(--always);}
+  .chip.t .n{background:var(--tool);}
+  .chip:hover{transform:translateY(-3px); box-shadow:0 8px 18px rgba(25,25,23,.14);}
+  .chip.sel{box-shadow:0 0 0 2.5px var(--ink), 0 8px 18px rgba(25,25,23,.14);}
+  .chip.off{opacity:.32; filter:grayscale(1);}
+  .chip.off:hover{transform:none; box-shadow:0 1px 3px rgba(25,25,23,.07);}
+
+  /* flow divider */
+  .pipe{display:flex; align-items:center; gap:14px; margin:20px 6px 2px;}
+  .pipe .line{flex:1; height:0; border-top:2px dashed var(--tool-line); position:relative; overflow:visible;}
+  .pipe .lab{display:flex; align-items:center; gap:7px; font-size:.78rem; font-weight:800; color:var(--tool);
+    background:#fff; border:1px solid var(--tool-line); border-radius:99px; padding:6px 14px;
+    box-shadow:0 2px 8px rgba(224,100,31,.12);}
+  .pipe .up{display:inline-block; animation:rise 1.5s ease-in-out infinite;}
+  @keyframes rise{0%,100%{transform:translateY(2px); opacity:.5;} 50%{transform:translateY(-2px); opacity:1;}}
+
+  /* footnote */
+  .foot-note{font-size:.76rem; color:#a9794f; margin-top:12px; padding-left:2px;}
+
+  /* legend */
+  .legend{display:flex; gap:18px; justify-content:center; margin-top:18px; font-size:.8rem; color:var(--muted);}
+  .legend .dot{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px; vertical-align:1px;}
+
+  /* ===== detail panel ===== */
+  .panel{background:var(--card); border:1px solid var(--line); border-radius:26px;
+    box-shadow:0 10px 36px rgba(25,25,23,.07); position:sticky; top:24px; overflow:hidden;}
+  .panel-bar{height:6px; background:linear-gradient(90deg, var(--always), var(--win-ink), var(--tool));
+    transition:background .3s;}
+  .panel-body{padding:22px 24px 24px; min-height:320px;}
+  .panel .badge{display:inline-flex; align-items:center; gap:6px; font-size:.74rem; font-weight:800;
+    padding:5px 12px; border-radius:99px; margin-bottom:14px;}
+  .panel .badge.a{background:var(--always-soft); color:var(--always); border:1px solid var(--always-line);}
+  .panel .badge.t{background:var(--tool-soft); color:var(--tool); border:1px solid var(--tool-line);}
+  .panel .badge.i{background:#f2f1ea; color:#8a887e; border:1px solid var(--line);}
+  .panel h3{font-size:1.14rem; font-weight:800; letter-spacing:-.01em; margin-bottom:10px;}
+  .panel h3 .pn{color:var(--muted); font-weight:700; margin-right:2px;}
+  .panel p{font-size:.88rem; color:#43423b; margin-bottom:12px;}
+  .panel .warn{color:#c02626; font-weight:700; font-size:.85rem;}
+  .panel .ex{background:#f8f7f2; border:1px solid var(--line); border-radius:13px; padding:12px 15px; font-size:.82rem; color:#55534a;}
+  .panel .ex b{display:block; font-size:.7rem; letter-spacing:.1em; color:#a3a198; margin-bottom:4px;}
+  .fade{animation:fadein .25s ease;}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  @media (max-width:940px){
+    .stage{grid-template-columns:1fr;}
+    .panel{position:static;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">CONTEXT WINDOW</div>
+    <h1>💬 Chat이 응답할 때 참고하는 것</h1>
+    <p class="sub"><b class="blue" style="color:var(--always)">파란색</b>은 매 턴 자동으로 포함되고,
+      <b style="color:var(--tool)">주황색</b>은 필요할 때 도구 호출로 가져옵니다 · 항목을 클릭해 보세요</p>
+  </header>
+
+  <div class="toolbar">
+    <div class="toggle on" id="projToggle">
+      <span id="togLabel">프로젝트 안에서 대화 중</span>
+      <div class="track"><div class="knob"></div></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div>
+      <div class="ctx">
+        <div class="ctx-head">
+          <div class="ico">🧠</div>
+          <div>
+            <h2>컨텍스트 윈도우</h2>
+            <p>Claude가 응답 시점에 실제로 "보는" 것 — 아래 항목이 하나로 합쳐져 모델에 전달됩니다</p>
+          </div>
+        </div>
+
+        <div class="zone always">
+          <div class="zone-head"><h3>항상 · 기본으로 포함</h3><span>매 턴 자동</span></div>
+          <div class="chips" id="alwaysChips"></div>
+        </div>
+
+        <div class="pipe">
+          <div class="line"></div>
+          <div class="lab"><span class="up">↑</span> 필요하다고 판단될 때 도구 호출로 인출 <span class="up">↑</span></div>
+          <div class="line"></div>
+        </div>
+
+        <div class="zone tools">
+          <div class="zone-head"><h3>필요할 때 도구로 인출</h3><span>요청·판단 시</span></div>
+          <div class="chips" id="toolChips"></div>
+          <p class="foot-note">※ 웹 검색·커넥터·메모리 등은 설정에서 켜져 있어야 하며, 커넥터는 연결한 서비스만 조회할 수 있습니다.</p>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><span class="dot" style="background:var(--always)"></span>매 턴 자동 포함</span>
+        <span><span class="dot" style="background:var(--tool)"></span>필요할 때 도구로 가져옴</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-bar" id="panelBar"></div>
+      <div class="panel-body" id="panelBody">
+        <span class="badge i">시작하기</span>
+        <h3>왼쪽 항목을 클릭해 보세요</h3>
+        <p>Chat은 매 턴 <b style="color:var(--always)">파란 항목들을 자동으로</b> 컨텍스트에 깔고 시작하고, 답변에 더 필요한 정보가 있으면 <b style="color:var(--tool)">주황 항목들을 도구 호출로</b> 가져옵니다.</p>
+        <p>파란 영역은 "기본 기억", 주황 영역은 "필요할 때 찾아보는 자료"인 셈입니다.</p>
+        <div class="ex"><b>TIP</b>위의 토글을 꺼서 프로젝트 밖 대화일 때 무엇이 빠지는지 확인해 보세요.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ITEMS = [
+  {n:"①", k:"a", e:"⚙️", t:"시스템 프롬프트·환경 정보", d:"컨텍스트의 맨 앞에 깔리는 기반. Claude의 기본 동작 지침(말투, 안전 규칙, 도구 사용법)과 오늘 날짜, 사용자 계정 기본 정보 등이 포함됩니다. 사용자가 직접 수정할 수는 없습니다.",
+   ex:"\"오늘 무슨 요일이야?\"에 검색 없이 답할 수 있는 이유"},
+  {n:"②", k:"a", e:"✏️", t:"현재 프롬프트", d:"사용자가 방금 보낸 메시지. 이번 응답이 답해야 할 직접적인 질문/요청입니다.",
+   ex:"\"이 표를 인터랙티브 다이어그램으로 만들어줘\""},
+  {n:"③", k:"a", e:"🧵", t:"이 대화의 이력", d:"같은 대화의 이전 턴들이 통째로 포함됩니다. 그래서 같은 대화 안에서는 앞서 말한 내용을 다시 설명할 필요가 없습니다. 컨텍스트 윈도우 한도까지만 유지됩니다.",
+   ex:"앞 턴에서 정한 용어·결정사항을 이어서 사용"},
+  {n:"④", k:"a", e:"🎨", t:"스타일 설정", d:"선택해 둔 응답 스타일(간결한, 설명적인, 공식적인, 커스텀 등)이 지침으로 포함되어 말투와 형식을 결정합니다.",
+   ex:"'간결한' 스타일 선택 시 응답이 짧고 요점 위주로"},
+  {n:"⑤", k:"a", e:"👤", t:"개인화 선호 (말투·서식)", d:"설정 > 프로필에 적어둔 개인 선호가 모든 Chat 대화에 자동 적용됩니다. 호칭, 답변 길이, 서식 취향 등.",
+   ex:"\"불릿 대신 문단으로 답해줘\"를 프로필에 저장"},
+  {n:"⑥", k:"a", e:"💾", t:"메모리", d:"과거 대화들에서 추려진 사용자에 대한 요약 기억. 프로젝트별 메모리와 일반 대화 메모리가 분리되어 관리됩니다.",
+   ex:"직업·진행 중인 일·반복되는 선호를 기억"},
+  {n:"⑦", k:"a", e:"📁", t:"프로젝트 컨텍스트", proj:true, d:"프로젝트 안에서의 대화라면 그 프로젝트의 지침, 지식 파일, 프로젝트 메모리가 함께 포함됩니다. 프로젝트 밖 대화에는 포함되지 않습니다.",
+   ex:"프로젝트에 올려둔 브랜드 가이드 문서를 자동 참조"},
+  {n:"⑧", k:"t", e:"📎", t:"업로드 파일·이미지·붙여넣은 텍스트", d:"대화에 첨부한 파일, 이미지, 길게 붙여넣은 텍스트. 첨부한 턴부터 컨텍스트에 들어가 분석 대상이 됩니다.",
+   ex:"PDF를 올리고 \"요약해줘\""},
+  {n:"⑨", k:"t", e:"🔎", t:"과거 대화 검색", d:"다른(이전) 대화의 내용이 필요하면 대화 검색 도구로 찾아서 가져옵니다. 자동으로 모든 과거 대화가 들어와 있는 것이 아니라, 필요할 때 검색하는 방식입니다.",
+   ex:"\"지난주에 얘기한 여행 계획 이어서 하자\""},
+  {n:"⑩", k:"t", e:"🌐", t:"웹 검색·페이지 인출", d:"최신 정보나 사실 확인이 필요하면 웹을 검색하거나 특정 URL의 내용을 가져옵니다.",
+   ex:"\"오늘 환율 알려줘\" → 웹 검색 후 답변"},
+  {n:"⑪", k:"t", e:"🔌", t:"커넥터 데이터", d:"연결해 둔 Notion·Drive·Calendar·Slack·Gmail 등에서 도구 호출로 데이터를 조회합니다. 연결한 커넥터만 사용 가능합니다.",
+   ex:"\"내일 일정 뭐 있어?\" → Calendar 조회"},
+  {n:"⑫", k:"t", e:"🛠️", t:"적용되는 스킬", d:"작업 유형에 맞는 스킬(문서 생성, 번역 등)이 있으면 그 스킬의 지침 문서를 로드해 작업 방식을 따릅니다.",
+   ex:"\"엑셀로 만들어줘\" → xlsx 스킬 로드 후 생성"},
+  {n:"⑬", k:"t", e:"🧮", t:"코드 실행·분석 도구", d:"데이터 분석, 계산, 파일 처리가 필요하면 코드를 작성·실행해서 그 결과를 답변에 사용합니다. 차트 생성이나 CSV 분석 등이 여기에 해당합니다.",
+   ex:"\"이 CSV에서 월별 평균 내줘\" → 코드 실행 후 결과 제시"}
+];
+
+const alwaysBox = document.getElementById('alwaysChips');
+const toolBox = document.getElementById('toolChips');
+const panelBody = document.getElementById('panelBody');
+const panelBar = document.getElementById('panelBar');
+const projToggle = document.getElementById('projToggle');
+let selected = null;
+
+ITEMS.forEach((it,i)=>{
+  const c = document.createElement('div');
+  c.className = 'chip ' + it.k;
+  const n = document.createElement('span'); n.className='n'; n.textContent = it.n;
+  const t = document.createElement('span'); t.textContent = it.e + ' ' + it.t;
+  c.append(n,t);
+  c.addEventListener('click',()=>select(i,c));
+  if(it.proj) c.id = 'projChip';
+  (it.k==='a'?alwaysBox:toolBox).appendChild(c);
+});
+
+function select(i,el){
+  document.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');
+  selected = i;
+  render();
+}
+
+function render(){
+  if(selected===null) return;
+  const it = ITEMS[selected];
+  const projOff = it.proj && !projToggle.classList.contains('on');
+  panelBar.style.background = it.k==='a' ? 'var(--always)' : 'var(--tool)';
+  panelBody.innerHTML = `
+    <div class="fade">
+      <span class="badge ${it.k}">${it.k==='a' ? '항상 · 기본 포함' : '필요 시 도구로 인출'}</span>
+      <h3><span class="pn">${it.n}</span> ${it.e} ${it.t}</h3>
+      <p>${it.d}</p>
+      ${projOff ? '<p class="warn">⚠️ 지금은 토글이 "프로젝트 밖"이라 이 항목은 컨텍스트에 포함되지 않습니다.</p>' : ''}
+      <div class="ex"><b>예시</b>${it.ex}</div>
+    </div>`;
+}
+
+projToggle.addEventListener('click',e=>{
+  if(e.target.closest('.chip')) return;
+  projToggle.classList.toggle('on');
+  const on = projToggle.classList.contains('on');
+  document.getElementById('togLabel').textContent = on ? '프로젝트 안에서 대화 중' : '프로젝트 밖 일반 대화';
+  document.getElementById('projChip').classList.toggle('off', !on);
+  render();
+});
+</script>
+</body>
+</html>

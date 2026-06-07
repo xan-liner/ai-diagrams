@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude 데스크톱: Chat · Cowork · Code 관계도</title>
+<style>
+  :root{
+    --bg:#faf9f5; --ink:#1a1a17; --muted:#6b6a63; --line:#e3e1d9;
+    --chat:#2563eb; --chat-bg:#eff4ff; --chat-line:#bfd3fe;
+    --cowork:#c2410c; --cowork-bg:#fff3eb; --cowork-line:#fcd2b5;
+    --code:#15803d; --code-bg:#effaf1; --code-line:#bbe5c5;
+    --shared:#7c3aed; --shared-bg:#f5f0ff; --shared-line:#ddd0fa;
+    --warn-bg:#fef9e7; --warn-line:#f1e3a8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.6; padding:40px 20px 80px;}
+  .wrap{max-width:1180px; margin:0 auto;}
+  h1{font-size:1.7rem; font-weight:800; text-align:center; margin-bottom:6px;}
+  .sub{text-align:center; color:var(--muted); font-size:.92rem; margin-bottom:36px;}
+  h2{font-size:1.15rem; font-weight:800; margin:52px 0 4px; display:flex; align-items:center; gap:8px;}
+  h2 .num{display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px;
+    border-radius:50%; background:var(--ink); color:#fff; font-size:.85rem; flex:none;}
+  .h2desc{color:var(--muted); font-size:.88rem; margin-bottom:18px;}
+
+  /* ===== 3-column mode cards ===== */
+  .modes{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .mode{border-radius:14px; border:1.5px solid; padding:18px 18px 16px; background:#fff; position:relative;}
+  .mode.chat{border-color:var(--chat-line); background:var(--chat-bg);}
+  .mode.cowork{border-color:var(--cowork-line); background:var(--cowork-bg);}
+  .mode.code{border-color:var(--code-line); background:var(--code-bg);}
+  .mode h3{font-size:1.12rem; font-weight:800; margin-bottom:2px;}
+  .mode.chat h3{color:var(--chat);} .mode.cowork h3{color:var(--cowork);} .mode.code h3{color:var(--code);}
+  .mode .tag{font-size:.78rem; font-weight:700; color:var(--muted); margin-bottom:10px;}
+  .mode ul{list-style:none;}
+  .mode li{font-size:.86rem; padding:5px 0 5px 20px; position:relative; border-top:1px dashed rgba(0,0,0,.07);}
+  .mode li:first-child{border-top:none;}
+  .mode li::before{content:"•"; position:absolute; left:6px; font-weight:800;}
+  .mode.chat li::before{color:var(--chat);} .mode.cowork li::before{color:var(--cowork);} .mode.code li::before{color:var(--code);}
+  .mode li b{font-weight:700;}
+  .pill{display:inline-block; font-size:.72rem; font-weight:700; padding:1px 8px; border-radius:99px; margin-left:4px;}
+  .pill.cloud{background:#dbe7ff; color:#1d4ed8;}
+  .pill.local{background:#ffe3d1; color:#b3430c;}
+  .pill.vm{background:#e7dcff; color:#6d28d9;}
+
+  /* shared base bar */
+  .shared-bar{margin-top:16px; border:1.5px solid var(--shared-line); background:var(--shared-bg);
+    border-radius:14px; padding:16px 20px;}
+  .shared-bar h3{color:var(--shared); font-size:1rem; font-weight:800; margin-bottom:8px;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{background:#fff; border:1px solid var(--shared-line); border-radius:9px; padding:7px 12px;
+    font-size:.83rem;}
+  .chip b{color:var(--shared);}
+  .connector-row{display:flex; justify-content:space-around; margin:0 60px;}
+  .vline{width:2px; height:18px; background:var(--shared-line);}
+
+  /* ===== flow diagram (what is shared between pairs) ===== */
+  .flow{background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:24px; overflow-x:auto;}
+  .flow svg{display:block; margin:0 auto; max-width:100%;}
+
+  /* ===== instructions scope table ===== */
+  table{width:100%; border-collapse:collapse; background:#fff; border:1.5px solid var(--line);
+    border-radius:14px; overflow:hidden; font-size:.86rem;}
+  thead th{background:#f1efe8; padding:10px 12px; text-align:left; font-size:.84rem;}
+  td{padding:10px 12px; border-top:1px solid var(--line); vertical-align:top;}
+  td:first-child{font-weight:700; white-space:nowrap;}
+  .yes{color:#15803d; font-weight:800;} .no{color:#c4c2b8; font-weight:700;} .part{color:#b45309; font-weight:800;}
+  .scope-note{font-size:.78rem; color:var(--muted);}
+  code{background:#f1efe8; border-radius:5px; padding:1px 6px; font-size:.82em;
+    font-family:'SF Mono',Consolas,monospace;}
+
+  /* storage cards */
+  .store{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .store .card{background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:16px 18px;}
+  .store .card h4{font-size:.95rem; font-weight:800; margin-bottom:8px;}
+  .store .card.c1 h4{color:var(--chat);} .store .card.c2 h4{color:var(--cowork);} .store .card.c3 h4{color:var(--code);}
+  .store dl{font-size:.84rem;}
+  .store dt{font-weight:700; margin-top:9px;}
+  .store dd{color:#444; margin-left:0;}
+
+  .callout{margin-top:18px; background:var(--warn-bg); border:1.5px solid var(--warn-line);
+    border-radius:12px; padding:14px 18px; font-size:.86rem;}
+  .callout b{font-weight:800;}
+  .foot{margin-top:48px; font-size:.78rem; color:var(--muted); border-top:1px solid var(--line); padding-top:14px;}
+  .foot a{color:var(--muted);}
+
+  /* ===== instruction cascade ===== */
+  .cascade{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:18px;}
+  .cas-col{background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:14px 14px 16px;}
+  .cas-col h4{font-size:.95rem; font-weight:800; text-align:center; margin-bottom:12px;}
+  .cas-col.k1 h4{color:var(--chat);} .cas-col.k2 h4{color:var(--cowork);} .cas-col.k3 h4{color:var(--code);}
+  .cas-box{border-radius:9px; padding:9px 12px; font-size:.83rem; border:1.5px solid;}
+  .cas-box b{display:block; font-size:.85rem;}
+  .cas-box span{color:var(--muted); font-size:.78rem;}
+  .k1 .cas-box{border-color:var(--chat-line); background:var(--chat-bg);}
+  .k2 .cas-box{border-color:var(--cowork-line); background:var(--cowork-bg);}
+  .k3 .cas-box{border-color:var(--code-line); background:var(--code-bg);}
+  .cas-box.lock{border-color:#d9b8b8; background:#fdf1f1;}
+  .cas-arrow{text-align:center; font-size:.75rem; color:var(--muted); padding:3px 0;}
+  .cas-legend{display:flex; justify-content:space-between; font-size:.74rem; color:var(--muted);
+    margin-top:10px; border-top:1px dashed var(--line); padding-top:8px;}
+
+  @media (max-width:860px){
+    .modes,.store,.cascade{grid-template-columns:1fr;}
+    .connector-row{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Claude 데스크톱 앱 — Chat · Cowork · Code 한눈에 보기</h1>
+  <p class="sub">무엇이 공유되고, 지침은 어디까지 적용되며, 파일은 어디에 저장되는가 (2026.6 기준, Anthropic 공식 문서 기반)</p>
+
+  <!-- ===================== 1. 세 모드 개요 ===================== -->
+  <h2><span class="num">1</span>세 가지 모드의 역할과 실행 위치</h2>
+  <p class="h2desc">같은 Claude 모델·같은 계정이지만, 실행되는 곳과 손이 닿는 범위가 다릅니다.</p>
+
+  <div class="modes">
+    <div class="mode chat">
+      <h3>💬 Chat</h3>
+      <div class="tag">대화 · 생각 정리 · 빠른 질문</div>
+      <ul>
+        <li><b>실행 위치</b>: Anthropic 클라우드 <span class="pill cloud">클라우드</span></li>
+        <li><b>파일 접근</b>: 없음 — 직접 업로드한 파일만 봄</li>
+        <li><b>행동 범위</b>: 답변·아티팩트 생성 (내 컴퓨터에 손대지 않음)</li>
+        <li><b>프로젝트</b>: 클라우드 프로젝트 (지식·지침·메모리 포함)</li>
+        <li><b>공유</b>: 대화 링크 공유 가능</li>
+      </ul>
+    </div>
+
+    <div class="mode cowork">
+      <h3>🗂️ Cowork</h3>
+      <div class="tag">파일·문서를 다루는 에이전트 업무</div>
+      <ul>
+        <li><b>실행 위치</b>: 내 컴퓨터에서 직접 실행 <span class="pill local">로컬</span> — 코드 실행만 격리 VM <span class="pill vm">VM</span></li>
+        <li><b>파일 접근</b>: 내가 연결한 폴더만 읽기·쓰기 (삭제는 항상 별도 승인)</li>
+        <li><b>행동 범위</b>: 다단계 작업, 문서 생성(xlsx·pptx·docx), 예약 작업, 컴퓨터 사용</li>
+        <li><b>프로젝트</b>: 로컬 프로젝트 (폴더+지침+메모리, 클라우드 동기화 없음)</li>
+        <li><b>공유</b>: 세션 공유 불가</li>
+      </ul>
+    </div>
+
+    <div class="mode code">
+      <h3>⌨️ Code</h3>
+      <div class="tag">코드베이스를 다루는 개발 에이전트</div>
+      <ul>
+        <li><b>실행 위치</b>: 내 컴퓨터(터미널/IDE/데스크톱 Code 탭) <span class="pill local">로컬</span></li>
+        <li><b>파일 접근</b>: 작업 디렉터리(cwd) 기준 — 저장소 파일을 직접 수정</li>
+        <li><b>행동 범위</b>: 코드 작성, 테스트 실행, git 커밋/PR</li>
+        <li><b>프로젝트</b>: Cowork식 프로젝트 미지원(예정) — 대신 저장소 자체가 컨텍스트</li>
+        <li><b>세션 이동</b>: <code>/teleport</code>·원격 제어로 모바일↔데스크톱↔터미널 이동</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="connector-row"><div class="vline"></div><div class="vline"></div><div class="vline"></div></div>
+
+  <div class="shared-bar">
+    <h3>🔗 세 모드가 공통으로 딛고 있는 기반 (항상 공유됨)</h3>
+    <div class="chips">
+      <div class="chip"><b>계정·구독</b> — 동일 로그인, Pro/Max/Team/Enterprise</div>
+      <div class="chip"><b>사용량(usage)</b> — 하나의 한도를 같이 소모 (Cowork·Code가 Chat보다 많이 씀)</div>
+      <div class="chip"><b>Claude 모델</b> — 동일 모델 패밀리 사용</div>
+      <div class="chip"><b>네트워크 이그레스 설정</b> — Settings &gt; Capabilities, Chat·Cowork에 적용 (웹검색/웹페치·Chrome은 예외, Code는 자체 샌드박스/관리 설정)</div>
+      <div class="chip"><b>원격 커넥터(MCP)</b> — claude.ai 커넥터 설정을 Chat·Cowork이 함께 사용 (Code는 별도 MCP 설정)</div>
+    </div>
+  </div>
+
+  <!-- ===================== 2. 위계 구조 ===================== -->
+  <h2><span class="num">2</span>위계 구조 — 무엇이 무엇 위에 쌓여 있는가</h2>
+  <p class="h2desc">세 모드는 상하 관계가 아니라 <b>같은 기반 위의 병렬 모드</b>입니다. 진짜 위계는 ① 실행 스택의 층위와 ② 지침의 우선순위, 두 곳에 있습니다.</p>
+
+  <div class="flow">
+    <svg viewBox="0 0 1080 430" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+      <!-- ===== Layer labels (left) ===== -->
+      <text x="28" y="85" font-size="13" font-weight="800" fill="#999" transform="rotate(-90 28 85)" text-anchor="middle"></text>
+
+      <!-- ===== Mode layer (top) ===== -->
+      <rect x="60" y="30" width="280" height="90" rx="12" fill="#eff4ff" stroke="#bfd3fe" stroke-width="2"/>
+      <text x="200" y="68" text-anchor="middle" font-size="18" font-weight="800" fill="#2563eb">💬 Chat</text>
+      <text x="200" y="95" text-anchor="middle" font-size="12.5" fill="#555">대화 인터페이스</text>
+
+      <rect x="400" y="30" width="280" height="90" rx="12" fill="#fff3eb" stroke="#fcd2b5" stroke-width="2"/>
+      <text x="540" y="68" text-anchor="middle" font-size="18" font-weight="800" fill="#c2410c">🗂️ Cowork</text>
+      <text x="540" y="95" text-anchor="middle" font-size="12.5" fill="#555">에이전트 업무용 GUI</text>
+
+      <rect x="740" y="30" width="280" height="90" rx="12" fill="#effaf1" stroke="#bbe5c5" stroke-width="2"/>
+      <text x="880" y="68" text-anchor="middle" font-size="18" font-weight="800" fill="#15803d">⌨️ Code</text>
+      <text x="880" y="95" text-anchor="middle" font-size="12.5" fill="#555">터미널 / IDE / Code 탭</text>
+
+      <!-- connectors mode -> engine layer -->
+      <line x1="200" y1="120" x2="200" y2="165" stroke="#bfd3fe" stroke-width="3"/>
+      <line x1="540" y1="120" x2="540" y2="165" stroke="#fcd2b5" stroke-width="3"/>
+      <line x1="880" y1="120" x2="880" y2="165" stroke="#bbe5c5" stroke-width="3"/>
+
+      <!-- ===== Engine layer (middle) ===== -->
+      <rect x="60" y="165" width="280" height="85" rx="12" fill="#f4f3ee" stroke="#dcdacf" stroke-width="2"/>
+      <text x="200" y="200" text-anchor="middle" font-size="15" font-weight="800" fill="#666">클라우드 서비스</text>
+      <text x="200" y="224" text-anchor="middle" font-size="12" fill="#888">Anthropic 서버에서 응답 생성</text>
+
+      <rect x="400" y="165" width="620" height="85" rx="12" fill="#f5f0ff" stroke="#ddd0fa" stroke-width="2"/>
+      <text x="710" y="198" text-anchor="middle" font-size="15" font-weight="800" fill="#7c3aed">에이전트 엔진 — Claude Code 아키텍처 (로컬 실행)</text>
+      <text x="710" y="222" text-anchor="middle" font-size="12" fill="#777">파일 도구 · 셸/코드 실행(Cowork은 격리 VM) · 서브에이전트 · 스킬/플러그인</text>
+      <text x="710" y="240" text-anchor="middle" font-size="11.5" fill="#999">Cowork = 이 엔진 위에 GUI를 얹은 것</text>
+
+      <!-- connectors engine -> base -->
+      <line x1="200" y1="250" x2="200" y2="295" stroke="#dcdacf" stroke-width="3"/>
+      <line x1="710" y1="250" x2="710" y2="295" stroke="#ddd0fa" stroke-width="3"/>
+
+      <!-- ===== Base layer (bottom) ===== -->
+      <rect x="60" y="295" width="960" height="85" rx="12" fill="#1a1a17"/>
+      <text x="540" y="330" text-anchor="middle" font-size="15.5" font-weight="800" fill="#fff">공통 기반 — Claude 모델 · 계정/구독 · 사용량 한도 (+ Chat·Cowork: 커넥터/이그레스 설정 공유)</text>
+      <text x="540" y="356" text-anchor="middle" font-size="12.5" fill="#bbb">세 모드가 하나의 사용량 풀을 함께 소모 · Code의 MCP/네트워크 설정은 별도 관리</text>
+
+      <!-- side bracket labels -->
+      <text x="1052" y="75" font-size="12" font-weight="700" fill="#aaa" text-anchor="middle" transform="rotate(90 1052 75)">모드 층</text>
+      <text x="1052" y="207" font-size="12" font-weight="700" fill="#aaa" text-anchor="middle" transform="rotate(90 1052 207)">실행 층</text>
+      <text x="1052" y="337" font-size="12" font-weight="700" fill="#aaa" text-anchor="middle" transform="rotate(90 1052 337)">기반 층</text>
+
+      <text x="540" y="415" text-anchor="middle" font-size="12.5" fill="#888">▲ 위로 갈수록 사용자에 가깝고, 아래로 갈수록 공통 기반 — Chat만 클라우드 경로, Cowork·Code는 로컬 엔진 경로</text>
+    </svg>
+  </div>
+
+  <p class="h2desc" style="margin-top:26px"><b>지침의 위계</b> — 각 모드 안에서 위에 있는 지침일수록 우선하며, 다른 모드의 지침 체계와는 서로 간섭하지 않습니다.</p>
+
+  <div class="cascade">
+    <div class="cas-col k1">
+      <h4>💬 Chat 지침 위계</h4>
+      <div class="cas-box"><b>개인 선호 (Preferences)</b><span>모든 Chat 대화에 적용</span></div>
+      <div class="cas-arrow">▼ 더 좁고 구체적</div>
+      <div class="cas-box"><b>프로젝트 지침</b><span>해당 클라우드 프로젝트 안에서만</span></div>
+      <div class="cas-arrow">▼</div>
+      <div class="cas-box"><b>스타일 / 대화 내 요청</b><span>현재 대화에서 가장 구체적</span></div>
+      <div class="cas-legend"><span>넓은 범위</span><span>좁은 범위</span></div>
+    </div>
+
+    <div class="cas-col k2">
+      <h4>🗂️ Cowork 지침 위계</h4>
+      <div class="cas-box"><b>전역 지침 (Global instructions)</b><span>설정 &gt; Cowork(한국어 UI: "협업") — 모든 세션에 적용</span></div>
+      <div class="cas-arrow">▼ 더 좁고 구체적</div>
+      <div class="cas-box"><b>폴더 / 프로젝트 지침</b><span>해당 폴더·프로젝트 작업에만 (Claude가 갱신 가능)</span></div>
+      <div class="cas-arrow">▼</div>
+      <div class="cas-box"><b>태스크 내 요청</b><span>현재 작업에서 가장 구체적</span></div>
+      <div class="cas-legend"><span>넓은 범위</span><span>좁은 범위</span></div>
+    </div>
+
+    <div class="cas-col k3">
+      <h4>⌨️ Code 지침 위계</h4>
+      <div class="cas-box lock"><b>🔒 관리형 정책 CLAUDE.md</b><span>기업 관리자 배포 — 개인 설정으로 제외 불가, 항상 로드</span></div>
+      <div class="cas-arrow">▼ 이하는 모두 이어붙여져 함께 적용</div>
+      <div class="cas-box"><b>사용자 CLAUDE.md</b><span><code>~/.claude/CLAUDE.md</code> — 내 모든 프로젝트</span></div>
+      <div class="cas-arrow">▼</div>
+      <div class="cas-box"><b>프로젝트 CLAUDE.md</b><span><code>./CLAUDE.md</code> — 저장소 단위, 팀과 git 공유</span></div>
+      <div class="cas-arrow">▼</div>
+      <div class="cas-box"><b>하위 디렉터리 CLAUDE.md</b><span>시작 시가 아니라 해당 디렉터리 파일을 읽을 때 로드</span></div>
+      <div class="cas-legend"><span>조직 → 개인</span><span>저장소 → 디렉터리</span></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    📐 <b>위계 읽는 법</b> — 실행 스택은 "기반 층 → 실행 층 → 모드 층"으로 쌓이고, 지침은 각 모드 안에서 "넓은 범위 → 좁은 범위" 순으로 로드됩니다.
+    공식 문서 기준, CLAUDE.md류 지침은 강제 규칙이 아니라 컨텍스트이며 <b>서로 충돌하면 어느 쪽을 따를지 보장되지 않습니다</b>
+    (구체적인 지침일수록 잘 따름). 관리형 정책은 개인 설정으로 제외할 수 없어 항상 포함됩니다.
+    그리고 세 모드의 지침 체계는 <b>서로 완전히 분리</b>되어 있어 Chat 선호 설정이 Cowork·Code에 적용되는 일은 없습니다.
+  </div>
+
+  <!-- ===================== 3. 모드 간 정보 흐름 ===================== -->
+  <h2><span class="num">3</span>모드 사이에 무엇이 오가는가</h2>
+  <p class="h2desc">핵심: <b>대화 내용과 메모리는 모드 간 자동 공유되지 않습니다.</b> 명시적인 가져오기/이동만 존재합니다.</p>
+
+  <div class="flow">
+    <svg viewBox="0 0 1080 460" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+      <defs>
+        <marker id="aB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+        <marker id="aO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+        <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker>
+        <marker id="aX" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker>
+      </defs>
+
+      <!-- Chat box -->
+      <rect x="40" y="40" width="280" height="120" rx="14" fill="#eff4ff" stroke="#bfd3fe" stroke-width="2"/>
+      <text x="180" y="76" text-anchor="middle" font-size="20" font-weight="800" fill="#2563eb">💬 Chat</text>
+      <text x="180" y="102" text-anchor="middle" font-size="13" fill="#555">클라우드 프로젝트 · 대화 메모리</text>
+      <text x="180" y="122" text-anchor="middle" font-size="13" fill="#555">개인 선호 설정 · 스타일</text>
+
+      <!-- Cowork box -->
+      <rect x="760" y="40" width="280" height="120" rx="14" fill="#fff3eb" stroke="#fcd2b5" stroke-width="2"/>
+      <text x="900" y="76" text-anchor="middle" font-size="20" font-weight="800" fill="#c2410c">🗂️ Cowork</text>
+      <text x="900" y="102" text-anchor="middle" font-size="13" fill="#555">로컬 프로젝트 · 프로젝트 메모리</text>
+      <text x="900" y="122" text-anchor="middle" font-size="13" fill="#555">전역/폴더 지침 · 예약 작업</text>
+
+      <!-- Code box -->
+      <rect x="400" y="300" width="280" height="120" rx="14" fill="#effaf1" stroke="#bbe5c5" stroke-width="2"/>
+      <text x="540" y="336" text-anchor="middle" font-size="20" font-weight="800" fill="#15803d">⌨️ Code</text>
+      <text x="540" y="362" text-anchor="middle" font-size="13" fill="#555">CLAUDE.md 계층 · settings.json</text>
+      <text x="540" y="382" text-anchor="middle" font-size="13" fill="#555">~/.claude 세션 기록</text>
+
+      <!-- Chat -> Cowork : project import -->
+      <path d="M324 80 L756 80" stroke="#2563eb" stroke-width="2.5" marker-end="url(#aB)"/>
+      <text x="540" y="68" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2563eb">프로젝트 가져오기 (파일+지침, 1회 복사 · 동기화 아님)</text>
+
+      <!-- Cowork -> Chat : none back -->
+      <path d="M756 132 L324 132" stroke="#b91c1c" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#aX)"/>
+      <text x="540" y="152" text-anchor="middle" font-size="13" font-weight="700" fill="#b91c1c">대화·메모리 자동 공유 없음 ✕</text>
+
+      <!-- Cowork <-> Code : same architecture -->
+      <path d="M860 166 Q800 270 686 330" stroke="#c2410c" stroke-width="2" stroke-dasharray="2 5" fill="none" marker-end="url(#aO)"/>
+      <text x="855" y="262" text-anchor="middle" font-size="13" fill="#c2410c" font-weight="700">같은 에이전트 아키텍처 기반</text>
+      <text x="855" y="280" text-anchor="middle" font-size="12.5" fill="#888">(Cowork = Code의 엔진 + GUI)</text>
+
+      <!-- Chat x Code -->
+      <path d="M220 166 Q280 270 394 330" stroke="#b91c1c" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#aX)"/>
+      <text x="225" y="262" text-anchor="middle" font-size="13" font-weight="700" fill="#b91c1c">직접 연결 없음 ✕</text>
+      <text x="225" y="280" text-anchor="middle" font-size="12.5" fill="#888">(계정·사용량만 공유)</text>
+
+      <!-- shared base -->
+      <rect x="40" y="200" width="120" height="0" fill="none"/>
+      <text x="540" y="230" text-anchor="middle" font-size="13.5" fill="#7c3aed" font-weight="800">⬚ 공통 기반: 계정 · 구독 · 사용량 · 모델 · 커넥터/이그레스 설정</text>
+    </svg>
+  </div>
+
+  <div class="callout">
+    ⚠️ <b>자주 오해하는 부분</b> — Chat에서 나눈 대화를 Cowork이 기억하거나, Cowork 메모리를 Chat이 읽는 일은 없습니다.
+    Chat 프로젝트 → Cowork 프로젝트 <b>가져오기는 1회성 복사</b>이며, 이후 양쪽은 따로 움직입니다.
+    Cowork 메모리도 <b>프로젝트 단위로 격리</b>되어 다른 Cowork 프로젝트로조차 넘어가지 않습니다.
+  </div>
+
+  <!-- ===================== 3. 지침 적용 범위 ===================== -->
+  <h2><span class="num">4</span>지침(Instructions)은 어디까지 적용되는가</h2>
+  <p class="h2desc">지침은 종류마다 적용 범위가 다르며, 서로의 영역을 넘지 않습니다.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>지침 종류</th><th>설정 위치</th>
+        <th style="text-align:center; color:#2563eb">Chat</th>
+        <th style="text-align:center; color:#c2410c">Cowork</th>
+        <th style="text-align:center; color:#15803d">Code</th>
+        <th>적용 범위</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>개인 선호 (Preferences)</td>
+        <td>claude.ai Settings &gt; Profile</td>
+        <td style="text-align:center" class="yes">✓</td>
+        <td style="text-align:center" class="no">—</td>
+        <td style="text-align:center" class="no">—</td>
+        <td class="scope-note">모든 Chat 대화</td>
+      </tr>
+      <tr>
+        <td>Chat 프로젝트 지침</td>
+        <td>각 클라우드 프로젝트 설정</td>
+        <td style="text-align:center" class="yes">✓</td>
+        <td style="text-align:center" class="part">가져오기 시</td>
+        <td style="text-align:center" class="no">—</td>
+        <td class="scope-note">해당 프로젝트 내 대화만</td>
+      </tr>
+      <tr>
+        <td>Cowork 전역 지침</td>
+        <td>데스크톱 설정 &gt; Cowork (한국어 UI: "협업")</td>
+        <td style="text-align:center" class="no">—</td>
+        <td style="text-align:center" class="yes">✓ 전체</td>
+        <td style="text-align:center" class="no">—</td>
+        <td class="scope-note">모든 Cowork 세션 (톤·형식·역할 배경 등)</td>
+      </tr>
+      <tr>
+        <td>Cowork 폴더/프로젝트 지침</td>
+        <td>폴더 연결 시 · 프로젝트 설정 (Claude가 세션 중 스스로 갱신 가능)</td>
+        <td style="text-align:center" class="no">—</td>
+        <td style="text-align:center" class="yes">✓</td>
+        <td style="text-align:center" class="no">—</td>
+        <td class="scope-note">해당 폴더/프로젝트 작업만</td>
+      </tr>
+      <tr>
+        <td>관리형 정책 CLAUDE.md</td>
+        <td>기업 관리자 배포 (MDM)</td>
+        <td style="text-align:center" class="no">—</td>
+        <td style="text-align:center" class="no">—</td>
+        <td style="text-align:center" class="yes">✓ 최우선</td>
+        <td class="scope-note">조직 전체 — 개인 설정으로 제외 불가, 항상 로드</td>
+      </tr>
+      <tr>
+        <td>사용자 CLAUDE.md</td>
+        <td><code>~/.claude/CLAUDE.md</code></td>
+        <td style="text-align:center" class="no">—</td>
+        <td style="text-align:center" class="no">—</td>
+        <td style="text-align:center" class="yes">✓</td>
+        <td class="scope-note">내 컴퓨터의 모든 Code 세션</td>
+      </tr>
+      <tr>
+        <td>프로젝트 CLAUDE.md</td>
+        <td><code>./CLAUDE.md</code> (저장소 루트, 팀과 git 공유)</td>
+        <td style="text-align:center" class="no">—</td>
+        <td style="text-align:center" class="no">—</td>
+        <td style="text-align:center" class="yes">✓</td>
+        <td class="scope-note">해당 저장소 — cwd에서 루트까지 올라가며 발견한 파일을 모두 이어붙임 (하위 디렉터리 것은 해당 위치 작업 시 로드)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    💡 <b>Code의 지침 로드 순서</b>: 관리형 정책 → 사용자(<code>~/.claude/CLAUDE.md</code>) → 프로젝트(<code>./CLAUDE.md</code>) 순,
+    즉 넓은 범위에서 좁은 범위 순으로 로드되며 발견된 모든 CLAUDE.md가 <b>덮어쓰기가 아니라 이어붙여져</b> 함께 사용됩니다.
+    Cowork은 같은 엔진을 쓰지만 GUI의 "전역 지침 / 폴더 지침"이라는 자체 체계를 사용합니다.
+  </div>
+
+  <!-- ===================== 4. 저장 위치 ===================== -->
+  <h2><span class="num">5</span>데이터와 파일은 어디에 저장되는가</h2>
+  <p class="h2desc">"클라우드에 남는 것"과 "내 디스크에 남는 것"을 구분하는 것이 핵심입니다.</p>
+
+  <div class="store">
+    <div class="card c1">
+      <h4>💬 Chat <span class="pill cloud">클라우드 중심</span></h4>
+      <dl>
+        <dt>대화 기록·프로젝트·메모리</dt>
+        <dd>Anthropic 서버 (모든 기기에서 동기화)</dd>
+        <dt>업로드한 파일</dt>
+        <dd>클라우드 프로젝트/대화에 첨부로 저장</dd>
+        <dt>아티팩트</dt>
+        <dd>클라우드 — 원하면 직접 다운로드</dd>
+        <dt>내 컴퓨터</dt>
+        <dd>작업 결과물이 로컬 파일로 저장되지 않음</dd>
+      </dl>
+    </div>
+    <div class="card c2">
+      <h4>🗂️ Cowork <span class="pill local">로컬 중심</span></h4>
+      <dl>
+        <dt>결과물 (문서·스프레드시트 등)</dt>
+        <dd>연결한 폴더 또는 세션 outputs 폴더 (내 디스크)</dd>
+        <dt>프로젝트 (파일·지침·메모리)</dt>
+        <dd>내 디스크의 지정 폴더 — <b>클라우드 동기화 없음</b>, 데스크톱 전용</dd>
+        <dt>작업(태스크) 기록</dt>
+        <dd>앱 + Anthropic 백엔드 (삭제 시 30일 내 백엔드에서 제거)</dd>
+        <dt>코드 실행 산출물</dt>
+        <dd>격리 VM 내부에서 생성 후 연결 폴더로 전달</dd>
+      </dl>
+    </div>
+    <div class="card c3">
+      <h4>⌨️ Code <span class="pill local">로컬 중심</span></h4>
+      <dl>
+        <dt>코드 변경</dt>
+        <dd>작업 디렉터리의 실제 파일 (git으로 이력 관리)</dd>
+        <dt>세션 기록·설정</dt>
+        <dd><code>~/.claude/</code> (세션, settings.json 등)</dd>
+        <dt>자동 메모리 (Auto memory)</dt>
+        <dd><code>~/.claude/projects/&lt;프로젝트&gt;/memory/</code> — 머신 로컬, 같은 저장소의 워크트리끼리 공유</dd>
+        <dt>지침</dt>
+        <dd><code>~/.claude/CLAUDE.md</code> + 저장소의 <code>CLAUDE.md</code></dd>
+        <dt>MCP 설정</dt>
+        <dd>저장소 <code>.mcp.json</code> 또는 사용자/프로젝트 설정 — Chat·Cowork 커넥터와 별개</dd>
+      </dl>
+    </div>
+  </div>
+
+  <!-- ===================== 5. 선택 가이드 ===================== -->
+  <h2><span class="num">6</span>그래서 언제 무엇을 쓰나</h2>
+  <table>
+    <thead><tr><th>상황</th><th>추천 모드</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td>질문·브레인스토밍·초안 다듬기</td><td style="color:#2563eb; font-weight:800">Chat</td>
+        <td class="scope-note">파일 접근 불필요, 사용량도 가장 적게 소모</td></tr>
+      <tr><td>내 폴더의 파일로 보고서·엑셀·PPT 만들기, 파일 정리, 반복 업무 자동화</td><td style="color:#c2410c; font-weight:800">Cowork</td>
+        <td class="scope-note">로컬 폴더 접근 + 장시간 다단계 실행 + 예약 작업</td></tr>
+      <tr><td>코드 작성·수정·테스트·커밋</td><td style="color:#15803d; font-weight:800">Code</td>
+        <td class="scope-note">저장소 인식, git 연동, CLAUDE.md 기반 팀 규칙 적용</td></tr>
+    </tbody>
+  </table>
+
+  <p class="foot">
+    출처: Anthropic 공식 문서 —
+    <a href="https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork">Get started with Claude Cowork</a> ·
+    <a href="https://support.claude.com/en/articles/14116274-organize-your-tasks-with-projects-in-claude-cowork">Projects in Claude Cowork</a> ·
+    <a href="https://support.claude.com/en/articles/14479288-claude-cowork-desktop-architecture-overview">Cowork desktop architecture overview</a> ·
+    <a href="https://code.claude.com/docs/en/memory">Claude Code: How Claude remembers your project</a>.
+    기능은 빠르게 바뀌므로 최신 내용은 공식 문서를 확인하세요.
+  </p>
+</div>
+</body>
+</html>
