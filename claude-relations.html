@@ -331,8 +331,87 @@
     Cowork 메모리도 <b>프로젝트 단위로 격리</b>되어 다른 Cowork 프로젝트로조차 넘어가지 않습니다.
   </div>
 
-  <!-- ===================== 3. 지침 적용 범위 ===================== -->
-  <h2><span class="num">4</span>지침(Instructions)은 어디까지 적용되는가</h2>
+  <!-- ===================== 4. Dispatch ===================== -->
+  <h2><span class="num">4</span>Dispatch — 어디서든 맡기면 알맞은 모드로 자동 분배</h2>
+  <p class="h2desc">Dispatch는 <b>Cowork 안의 기능</b>입니다. 폰이나 데스크톱에서 작업을 맡기면, Claude가 작업 성격을 스스로 판단해 <b>Cowork 세션(지식 작업)</b> 또는 <b>Code 세션(개발 작업)</b>을 띄워 백그라운드로 실행하고, 끝나면 중간 과정이 아니라 <b>최종 결과만</b> 알려줍니다. 대화는 하나의 연속 스레드로 기기 간 동기화됩니다.</p>
+
+  <div class="flow">
+    <svg viewBox="0 0 1080 430" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+      <defs>
+        <marker id="dC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#0e7490"/></marker>
+        <marker id="dO2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+        <marker id="dG2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker>
+      </defs>
+
+      <!-- entry boxes -->
+      <rect x="298" y="20" width="204" height="70" rx="12" fill="#fff" stroke="#cfcabf" stroke-width="2"/>
+      <text x="400" y="52" text-anchor="middle" font-size="16" font-weight="800" fill="#444">📱 모바일 앱</text>
+      <text x="400" y="74" text-anchor="middle" font-size="12" fill="#777">어디서든 작업 맡기기</text>
+
+      <rect x="578" y="20" width="204" height="70" rx="12" fill="#fff" stroke="#cfcabf" stroke-width="2"/>
+      <text x="680" y="52" text-anchor="middle" font-size="16" font-weight="800" fill="#444">🖥️ 데스크톱 앱</text>
+      <text x="680" y="74" text-anchor="middle" font-size="12" fill="#777">같은 스레드로 이어받기</text>
+
+      <text x="540" y="108" text-anchor="middle" font-size="12" fill="#0e7490" font-weight="700">하나의 연속 대화 스레드 — 기기 간 자동 동기화</text>
+
+      <!-- connectors to router -->
+      <line x1="400" y1="90" x2="510" y2="150" stroke="#0e7490" stroke-width="2.5" marker-end="url(#dC)"/>
+      <line x1="680" y1="90" x2="570" y2="150" stroke="#0e7490" stroke-width="2.5" marker-end="url(#dC)"/>
+
+      <!-- router -->
+      <rect x="368" y="150" width="344" height="76" rx="13" fill="#ecfeff" stroke="#5fb7c6" stroke-width="2.5"/>
+      <text x="540" y="183" text-anchor="middle" font-size="17" font-weight="800" fill="#0e7490">🧭 Dispatch</text>
+      <text x="540" y="208" text-anchor="middle" font-size="12.5" fill="#555">작업 종류를 판단해 알맞은 세션으로 분배</text>
+
+      <!-- branches -->
+      <path d="M470 226 Q360 262 268 296" stroke="#c2410c" stroke-width="2.5" fill="none" marker-end="url(#dO2)"/>
+      <path d="M610 226 Q720 262 812 296" stroke="#15803d" stroke-width="2.5" fill="none" marker-end="url(#dG2)"/>
+      <text x="352" y="262" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">지식 작업이면</text>
+      <text x="728" y="262" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">개발 작업이면</text>
+
+      <!-- cowork dest -->
+      <rect x="108" y="298" width="300" height="96" rx="13" fill="#fff3eb" stroke="#fcd2b5" stroke-width="2"/>
+      <text x="258" y="332" text-anchor="middle" font-size="17" font-weight="800" fill="#c2410c">🗂️ Cowork 세션</text>
+      <text x="258" y="358" text-anchor="middle" font-size="12.5" fill="#555">리서치 · 문서 편집 · 스프레드시트</text>
+      <text x="258" y="378" text-anchor="middle" font-size="11.5" fill="#999">로컬 폴더에서 실행 · Cowork 사이드바에 표시</text>
+
+      <!-- code dest -->
+      <rect x="672" y="298" width="300" height="96" rx="13" fill="#effaf1" stroke="#bbe5c5" stroke-width="2"/>
+      <text x="822" y="332" text-anchor="middle" font-size="17" font-weight="800" fill="#15803d">⌨️ Code 세션</text>
+      <text x="822" y="358" text-anchor="middle" font-size="12.5" fill="#555">버그 수정 · 의존성 · 테스트 · PR</text>
+      <text x="822" y="378" text-anchor="middle" font-size="11.5" fill="#999">저장소에서 실행 · Code 사이드바에 표시</text>
+
+      <text x="540" y="420" text-anchor="middle" font-size="12.5" fill="#888">▲ 작업이 끝나면 중간 단계가 아니라 <tspan font-weight="700" fill="#0e7490">최종 결과만</tspan> 폰·데스크톱으로 통보</text>
+    </svg>
+  </div>
+
+  <table style="margin-top:18px">
+    <thead><tr><th>작업 유형</th><th>예시</th><th style="text-align:center">분배되는 모드</th></tr></thead>
+    <tbody>
+      <tr><td>개발 작업</td><td class="scope-note">버그 수정, 의존성 업데이트, 테스트 실행, PR 열기</td>
+        <td style="text-align:center; color:#15803d; font-weight:800">⌨️ Code 세션</td></tr>
+      <tr><td>지식 작업</td><td class="scope-note">리서치, 문서 편집, 스프레드시트 작업</td>
+        <td style="text-align:center; color:#c2410c; font-weight:800">🗂️ Cowork 세션</td></tr>
+      <tr><td>직접 지정</td><td class="scope-note">"Claude Code 세션 열어서 로그인 버그 고쳐줘"처럼 모드를 콕 집어 요청</td>
+        <td style="text-align:center; font-weight:800">지정한 모드</td></tr>
+      <tr><td>반복 작업</td><td class="scope-note">매일 메일 확인, 주간 리포트 작성 등 정기 업무</td>
+        <td style="text-align:center; color:#0e7490; font-weight:800">예약 작업으로 자동</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    🧭 <b>Dispatch 사용 조건 &amp; 짚고 갈 점</b> (베타 · Pro/Max 플랜)
+    <br>• 최신 <b>Claude 데스크톱 앱</b>(macOS/Windows x64) + <b>Claude 모바일 앱</b>이 모두 필요하고, 양쪽 기기에 인터넷이 연결돼 있어야 합니다.
+    <br>• 작업이 도는 동안 <b>컴퓨터가 깨어 있고 앱이 열려 있어야</b> 합니다 — 실제 실행은 클라우드가 아니라 내 데스크톱에서 일어나기 때문입니다.
+    <br>• 그래서 디스패치된 Code·Cowork 작업도 결국 <b>내 컴퓨터의 일반 로컬 세션</b>으로 돌아가며, 기존 권한·네트워크 이그레스 설정이 그대로 적용됩니다(예: 특정 폴더가 bypassPermissions면 승인 없이 진행).
+    <br>• Dispatch는 <b>새로운 네 번째 모드가 아니라</b>, Cowork·Code를 폰에서도 띄우고 알맞게 분배해 주는 <b>진입·오케스트레이션 층</b>으로 보면 됩니다.
+  </div>
+
+  <!-- ===================== 5. 지침 적용 범위 ===================== -->
+  <h2><span class="num">5</span>지침(Instructions)은 어디까지 적용되는가</h2>
   <p class="h2desc">지침은 종류마다 적용 범위가 다르며, 서로의 영역을 넘지 않습니다.</p>
 
   <table>
@@ -412,7 +491,7 @@
   </div>
 
   <!-- ===================== 4. 저장 위치 ===================== -->
-  <h2><span class="num">5</span>데이터와 파일은 어디에 저장되는가</h2>
+  <h2><span class="num">6</span>데이터와 파일은 어디에 저장되는가</h2>
   <p class="h2desc">"클라우드에 남는 것"과 "내 디스크에 남는 것"을 구분하는 것이 핵심입니다.</p>
 
   <div class="store">
@@ -460,7 +539,7 @@
   </div>
 
   <!-- ===================== 5. 선택 가이드 ===================== -->
-  <h2><span class="num">6</span>그래서 언제 무엇을 쓰나</h2>
+  <h2><span class="num">7</span>그래서 언제 무엇을 쓰나</h2>
   <table>
     <thead><tr><th>상황</th><th>추천 모드</th><th>이유</th></tr></thead>
     <tbody>
@@ -478,6 +557,7 @@
     <a href="https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork">Get started with Claude Cowork</a> ·
     <a href="https://support.claude.com/en/articles/14116274-organize-your-tasks-with-projects-in-claude-cowork">Projects in Claude Cowork</a> ·
     <a href="https://support.claude.com/en/articles/14479288-claude-cowork-desktop-architecture-overview">Cowork desktop architecture overview</a> ·
+    <a href="https://support.claude.com/en/articles/13947068-assign-tasks-to-claude-from-anywhere-in-cowork">Assign tasks from anywhere in Cowork (Dispatch)</a> ·
     <a href="https://code.claude.com/docs/en/memory">Claude Code: How Claude remembers your project</a>.
     기능은 빠르게 바뀌므로 최신 내용은 공식 문서를 확인하세요.
   </p>
